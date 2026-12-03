@@ -56,6 +56,39 @@ release oficial corrigida estiver disponível, a substituição deve remover
 o patch e o tratamento VEX após a mesma validação. Os avisos baseados apenas
 na versão publicada do pacote podem continuar aparecendo em outros scanners.
 
+## Atualizações de segurança do PR #612
+
+O frontend atualiza a transitiva `cross-spawn` de **7.0.6 para 7.1.0** com um override
+restrito a `cross-spawn@7.0.6` em `frontend/pnpm-workspace.yaml` e a resolução correspondente
+no lockfile. O [aviso do mantenedor GHSA-ghv9-86vm-4v8m](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-ghv9-86vm-4v8m)
+(CVE-2026-137199) descreve injeção de comandos ao iniciar arquivos batch no Windows e
+indica 7.1.0 como correção da série 7. Os [metadados publicados da 7.1.0](https://registry.npmjs.org/cross-spawn/7.1.0)
+declaram **MIT**, Node `>=8` e a integridade do tarball. É atualização de dependência
+existente de tooling, sem dependência direta nova; o lockfile e a prova do backport
+Picomatch devem acompanhar a resolução, mantendo os controles existentes.
+
+Na imagem edge, o Trivy do CI anterior identificou três achados HIGH de
+CVE-2026-140044 em `busybox`, `busybox-binsh` e `ssl_client` **1.37.0-r30**,
+na base Alpine 3.23.6. O [banco de segurança Alpine v3.23/main](https://secdb.alpinelinux.org/v3.23/main.json)
+registra a correção em **1.37.0-r31**, também documentada no
+[APKBUILD do pacote](https://github.com/alpinelinux/aports/blob/8c52e01869b07e2731a88b5744d52829974d0fe9/main/busybox/APKBUILD#L110-L112).
+Os três pacotes já presentes na base são fixados nessa revisão no `apk add --upgrade`
+dirigido de [infra/images/edge/Dockerfile](../../infra/images/edge/Dockerfile).
+As publicações oficiais confirmam a versão e a licença **GPL-2.0-only** preservada:
+
+| Pacote | AMD64 (`x86_64`) | ARM64 (`aarch64`) |
+|---|---|---|
+| `busybox` | [1.37.0-r31](https://pkgs.alpinelinux.org/package/v3.23/main/x86_64/busybox) | [1.37.0-r31](https://pkgs.alpinelinux.org/package/v3.23/main/aarch64/busybox) |
+| `busybox-binsh` | [1.37.0-r31](https://pkgs.alpinelinux.org/package/v3.23/main/x86_64/busybox-binsh) | [1.37.0-r31](https://pkgs.alpinelinux.org/package/v3.23/main/aarch64/busybox-binsh) |
+| `ssl_client` | [1.37.0-r31](https://pkgs.alpinelinux.org/package/v3.23/main/x86_64/ssl_client) | [1.37.0-r31](https://pkgs.alpinelinux.org/package/v3.23/main/aarch64/ssl_client) |
+
+Estas correções não acrescentam exceções, filtros ou mudanças à política de licenças.
+A aprovação depende de novos builds, validação nativa, drill de restore e scans de
+todas as imagens em AMD64 e ARM64, além dos demais gates do head integrado. A consulta
+aos metadados não comprova a instalação nem a aprovação das imagens. Para reversão,
+reverta os commits de atualização e reconstrua os artefatos; isso restaura as versões
+anteriores vulneráveis, que precisam novamente cumprir os gates antes de integração.
+
 ## Ferramentas fixadas
 
 | Ferramenta | Versão | Fixação | Verificação |

@@ -72,7 +72,9 @@ LABEL org.opencontainers.image.title="duora-edge" \
 # CVE-2026-111497: atualizar só a biblioteca da base Alpine; pacote assinado disponível em ambas as arquiteturas.
 # CVE-2026-92392: curl e libcurl corrigidos, disponíveis nas duas arquiteturas.
 # CVE-2026-107891: o upgrade acima já leva musl à r24 como dependência, mas musl-utils precisa ser nomeado.
-RUN apk add --no-cache --upgrade 'brotli-libs=1.2.1-r0' 'curl=8.23.0-r0' 'libcurl=8.23.0-r0' 'musl-utils=1.2.5-r24'
+# CVE-2026-140044: BusyBox e seus subpacotes corrigidos na r31 em Alpine 3.23, nas duas arquiteturas.
+RUN apk add --no-cache --upgrade 'brotli-libs=1.2.1-r0' 'curl=8.23.0-r0' 'libcurl=8.23.0-r0' 'musl-utils=1.2.5-r24' \
+    'busybox=1.37.0-r31' 'busybox-binsh=1.37.0-r31' 'ssl_client=1.37.0-r31'
 
 # /data guarda certificados e chaves do ACME e /config o autosave; os volumes nomeados herdam dono e modo 0700.
 RUN addgroup -S -g 10001 caddy \
