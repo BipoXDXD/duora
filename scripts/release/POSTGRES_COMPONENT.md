@@ -123,9 +123,12 @@ pair; its target was qualified from candidate `a7c1f9f1` in publication run
 current component lock. Advancing that lock does not update the frozen pair,
 requalify its images or extend its recorded proof retention.
 
-The restore/PITR drill starts from the current lock and selects a different
-digest from that frozen fixture: its target, or its origin when the lock already
-names the target. It fails if there is no different digest. The continuity lab
+`scripts/backup/restore_drill.py` runs its main restore/PITR drill with the image
+supplied via `--image`. After a successful run and cleanup without `--keep`, it
+invokes `scripts/deploy/postgres_swap_bench.py` with `--mode pitr`. That separate
+swap/PITR stage starts from the current lock and selects a different digest from
+the frozen fixture: its target, or its origin when the lock already names the
+target. It fails if there is no different digest. The continuity lab
 still exercises the legacy-to-fixture path above. These checks establish the
 paths they actually exercise in disposable infrastructure; the historical proof
 does not establish an operational swap to a newly qualified component. A new
