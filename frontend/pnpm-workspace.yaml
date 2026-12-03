@@ -4,6 +4,9 @@ supportedArchitectures:
     - current
     - wasm32
 
+overrides:
+  'cross-spawn@7.0.6': 7.1.0
+
 patchedDependencies:
   '@mswjs/interceptors@0.45.8': patches/@mswjs__interceptors@0.45.8.patch
   picomatch@4.0.7: patches/picomatch@4.0.7.patch

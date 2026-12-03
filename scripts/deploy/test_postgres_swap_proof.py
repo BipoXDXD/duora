@@ -37,17 +37,15 @@ spec.loader.exec_module(drill)
 class FixtureTests(unittest.TestCase):
     def test_target_is_the_qualified_digest_of_each_architecture(self) -> None:
         fixture = json.loads(bench.FIXTURE.read_text())
-        self.assertEqual(fixture["runUrl"], "https://github.com/BipoXDXD/duora/actions/runs/43372869832")
         self.assertEqual(fixture["images"], {
             "amd64": "ghcr.io/bipoxdxd/duora-postgres@sha256:cd9e980845df574a23e9d92accc18c88cbcdabd8110537336f848fa9d4554cb6",
             "arm64": "ghcr.io/bipoxdxd/duora-postgres@sha256:40c9c2e3ab84854d00de9f1c9f90630b3c42fe416bbeef8b8b31400f8ee23a01"})
 
-    def test_candidate_commit_and_run_are_the_ones_that_published_the_lock(self) -> None:
+    def test_candidate_commit_and_run_identify_the_frozen_historical_proof(self) -> None:
         fixture = json.loads(bench.FIXTURE.read_text())
-        lock = json.loads(bench.LOCK.read_text())
+        # This evidence remains tied to the original swap, even after another component is qualified.
         self.assertEqual("a7c1f9f1", fixture["candidateCommit"])
-        self.assertTrue(lock["source_commit"].startswith(fixture["candidateCommit"]))
-        self.assertTrue(lock["publish_run"].startswith(fixture["runUrl"] + "/"))
+        self.assertEqual("https://github.com/BipoXDXD/duora/actions/runs/43372869832", fixture["runUrl"])
 
     def test_proof_is_retained_ninety_days_after_the_publishing_run(self) -> None:
         # Run 43372869832 de 13/11/2026 + 90 dias de retenção dos artefatos da prova.
@@ -121,6 +119,50 @@ class LockAtTargetTests(AlternativeTargetTests):
             source = bench.source_for(architecture)
             self.assertEqual(source, fixture["images"][architecture])
             self.assertEqual(bench.alternative_digest(source, architecture), fixture["origin"][architecture])
+
+
+class AdvancedLockTests(FixtureTests):
+    """Advancing the component lock must preserve the historical proof's identity and real swap selection."""
+
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.base = Path(directory.name)
+        self.images = {
+            "amd64": "ghcr.io/x/duora-postgres@sha256:" + "c" * 64,
+            "arm64": "ghcr.io/x/duora-postgres@sha256:" + "d" * 64,
+        }
+        lock = json.loads(bench.LOCK.read_text())
+        lock.update(source_commit="e" * 40,
+                    publish_run="https://github.com/BipoXDXD/duora/actions/runs/99999999999/attempts/1",
+                    images=self.images)
+        moved = self.base / "lock.json"
+        moved.write_text(json.dumps(lock))
+        patcher = patch.object(bench, "LOCK", moved)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_the_drill_selects_a_frozen_target_from_each_new_locked_source(self) -> None:
+        fixture = json.loads(bench.FIXTURE.read_text())
+        for architecture, expected_source in self.images.items():
+            with self.subTest(architecture=architecture):
+                source = bench.source_for(architecture)
+                self.assertEqual(expected_source, source)
+                self.assertNotIn(source, (fixture["images"][architecture], fixture["origin"][architecture]))
+                target = bench.alternative_digest(source, architecture)
+                self.assertEqual(fixture["images"][architecture], target)
+                self.assertNotEqual(source, target)
+
+    def test_a_fixture_without_an_alternative_to_the_locked_source_refuses(self) -> None:
+        fixture = json.loads(bench.FIXTURE.read_text())
+        fixture.update(images=self.images, origin=self.images)
+        invalid = self.base / "invalid-target.json"
+        invalid.write_text(json.dumps(fixture))
+        with patch.object(bench, "FIXTURE", invalid):
+            for architecture in self.images:
+                with self.subTest(architecture=architecture), self.assertRaisesRegex(
+                        bench.ProofFailure, "Fixture has no digest different from "):
+                    bench.alternative_digest(bench.source_for(architecture), architecture)
 
 
 def finished_pid() -> int:
