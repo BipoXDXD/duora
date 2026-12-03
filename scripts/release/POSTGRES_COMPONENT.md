@@ -117,9 +117,20 @@ it. There is no separate license evaluation of the image SBOM in this workflow.
 `MigratorPayloadImageTests` inspects only the migrator image, and the continuity
 lab builds its v1 phase on the frozen digests of `runtime_guard.py`, then ends by
 swapping to the reviewed target in `scripts/deploy/fixtures/postgres-swap-target.json`
-through the real executor command. That fixture is the target because the lock
-still names the running digest when the executor change lands. A qualification
-run alone proves nothing to a release.
+through the real executor command. The fixture preserves the historical swap
+pair; its target was qualified from candidate `a7c1f9f1` in publication run
+`43372869832`. Its origin, target and publication metadata are independent of the
+current component lock. Advancing that lock does not update the frozen pair,
+requalify its images or extend its recorded proof retention.
+
+The restore/PITR drill starts from the current lock and selects a different
+digest from that frozen fixture: its target, or its origin when the lock already
+names the target. It fails if there is no different digest. The continuity lab
+still exercises the legacy-to-fixture path above. These checks establish the
+paths they actually exercise in disposable infrastructure; the historical proof
+does not establish an operational swap to a newly qualified component. A new
+qualification and lock selection do not replace the separately reviewed
+compatibility evidence and coordinated administrative swap required above.
 
 The lock binds this path differently from a release publication. The run's
 `head_sha` is the `main` commit, so `validate_origin` requires `head_branch ==
