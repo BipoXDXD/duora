@@ -47,6 +47,43 @@ window, because each side refuses the other's digest.
 Changing runtime inputs makes application publication fail before transport;
 there is no fallback build. A cache hit is not component identity.
 
+## Qualification record — 2026-12-03
+
+Candidate `ddd6c2b7dc957823eb1d748dc923953cc2102781` updates only the existing
+Kerberos and zstd distribution packages, preserving PostgreSQL 18.6, pgBackRest
+`2.59.3-1.pgdg13+1`, the immutable base and the other reviewed runtime inputs.
+Both native SBOMs contain `libgssapi-krb5-2`, `libk5crypto3`, `libkrb5-3` and
+`libkrb5support0` at `1.21.3-5+deb13u2`, and `libzstd1`/`zstd` at
+`1.5.7+dfsg-1+deb13u1`.
+
+[Qualification 47090524954, attempt 1](https://github.com/BipoXDXD/duora/actions/runs/47090524954/attempts/1)
+completed successfully in `qualify` mode. The workflow and scripts came from
+main `428be17a0839b14ea060b8d510b85e6926cdd2ba`, with `workflow_dispatch`; the
+publication commit is the candidate above. The recorded runtime fingerprint is
+`sha256:839ae2ad261e311eb1a02fc68e93e52d0e6a3ae352fcc84b5e446d8167a7b740`.
+
+| Native platform | Locked image digest | Retained artifact ID | Artifact ZIP SHA-256 |
+|---|---|---|---|
+| `linux/amd64` | `sha256:25c3903b48cd621311dbd09ef8efde5fe48c300eda621b8ed31d11c5a1e8ed34` | `15712540112` (`release-amd64-1`) | `dc55b7e8c5031573d797c201b78a32300f4ddbb425bb80735a2851c08127d7d9` |
+| `linux/arm64` | `sha256:3d389fb31c0f0bc84fd94d46b84737f4c02aaddfb40115c62387eea83e53912a` | `15711421052` (`release-arm64-1`) | `394b18c5b5d5e1c999451c3b5f280cc3ace4aab8c9f60149d5d225f63a00e063` |
+
+Both artifacts expire at **2027-03-03 10:53:24 UTC**. Their authenticated ZIP
+digests, publication identities and fingerprints were checked, and registry
+metadata confirmed single native manifests, the expected platforms and the
+repository source label. Each ZIP retains `candidate-recipe.json`,
+`publication.json`, `restore-drill.txt` and `sbom-postgres.cdx.json`.
+The successful native job logs establish pgBackRest 2.59.3, four observer tests
+per architecture, restore/PITR and the fixable HIGH/CRITICAL Trivy gate without
+an ignorefile. They are not a separate image license audit. The retained drill
+receipts record timeline 2 without a repository gap; observed RPO/RTO were
+55.9/12.7 seconds on AMD64 and 55.2/13.6 seconds on ARM64, for those drills only.
+
+The final lock commit must descend from this exact candidate, and the PR must
+use a **merge commit**, never squash or rebase. Qualification does not replace
+the lock PR's application-image gates. Recording these reviewed digests does
+not change a running database or backup service: runtime and operational lock
+replacement remain subject to the separate coordinated administrative swap.
+
 ## Qualification workflow
 
 `.github/workflows/qualify-postgres.yml` is the only workflow that builds this

@@ -89,6 +89,45 @@ aos metadados não comprova a instalação nem a aprovação das imagens. Para r
 reverta os commits de atualização e reconstrua os artefatos; isso restaura as versões
 anteriores vulneráveis, que precisam novamente cumprir os gates antes de integração.
 
+### Componente PostgreSQL 18.6
+
+O [scan da CI 47085301173](https://github.com/BipoXDXD/duora/actions/runs/47085301173)
+identificou 58 achados HIGH corrigíveis nos pacotes Kerberos e zstd já instalados.
+A receita mantém a base imutável PostgreSQL
+**18.6**, pgBackRest **2.59.3-1.pgdg13+1** e os demais insumos revisados, atualizando
+somente estes seis pacotes de distribuição:
+
+| Pacotes existentes | Versão instalada nos SBOMs AMD64 e ARM64 |
+|---|---|
+| `libgssapi-krb5-2`, `libk5crypto3`, `libkrb5-3`, `libkrb5support0` | `1.21.3-5+deb13u2` |
+| `libzstd1`, `zstd` | `1.5.7+dfsg-1+deb13u1` |
+
+As revisões são publicadas em trixie-security para os sources
+[krb5](https://security-tracker.debian.org/tracker/source-package/krb5) e
+[libzstd](https://security-tracker.debian.org/tracker/source-package/libzstd).
+São atualizações de pacotes existentes, sem exceção nova de vulnerabilidade ou
+licença. Os copyrights das revisões de
+[krb5](https://metadata.ftp-master.debian.org/changelogs/main/k/krb5/krb5_1.21.3-5+deb13u2_copyright) e
+[libzstd](https://metadata.ftp-master.debian.org/changelogs/main/libz/libzstd/libzstd_1.5.7+dfsg-1+deb13u1_copyright)
+registram os termos de seus componentes; não se atribui uma licença única a todo
+o source Kerberos.
+
+O candidato `ddd6c2b7dc957823eb1d748dc923953cc2102781` foi qualificado em ambos os
+runners nativos na [execução 47090524954, tentativa 1](https://github.com/BipoXDXD/duora/actions/runs/47090524954/attempts/1),
+com código do workflow da main `428be17a0839b14ea060b8d510b85e6926cdd2ba`, em modo
+`qualify`. Os jobs aprovaram pgBackRest, quatro testes de observer por arquitetura,
+restore/PITR e o Trivy HIGH/CRITICAL corrigível sem ignorefile, além da geração dos
+SBOMs. Os ZIPs autenticados, fingerprints e digests nativos conferem com o lock;
+as identidades e a validade estão registradas em
+[POSTGRES_COMPONENT.md](../../scripts/release/POSTGRES_COMPONENT.md#qualification-record--2026-12-03).
+O workflow de qualificação não faz avaliação de licença separada do SBOM da imagem.
+
+Essa prova qualifica o componente; os gates integrais das imagens da aplicação e
+os demais checks ainda precisam passar no head integrado. O candidato deve
+permanecer ancestral da main por **merge commit**, sem squash ou rebase. Este PR
+não instala nem ativa os novos digests: a troca do runtime vivo e do lock
+operacional exige a manutenção administrativa coordenada prevista no protocolo.
+
 ## Ferramentas fixadas
 
 | Ferramenta | Versão | Fixação | Verificação |
