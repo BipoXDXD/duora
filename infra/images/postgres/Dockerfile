@@ -18,9 +18,14 @@ ARG PGBACKREST_VERSION=2.59.3-1.pgdg13+1
 # exata pelo mesmo motivo do pgBackRest; sai quando o digest do FROM já trouxer 3.0.4 ou mais nova.
 # zlib1g +deb13u1 (trixie-security): o FROM traz 1:1.3.dfsg+really1.3.1-1+b1, com CVE-2026-76844 e CVE-2026-85091
 # (HIGH, corrigíveis). Mesma regra do apt; sai quando o digest do FROM já trouxer +deb13u1 ou mais nova.
+# krb5 +deb13u2 e libzstd +deb13u1 (trixie-security): corrigem os HIGH dos pacotes existentes nas duas arquiteturas.
+# Fixar só os seis pacotes afetados conserva a base PostgreSQL 18.6 e os demais insumos revisados.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends "pgbackrest=${PGBACKREST_VERSION}" ca-certificates \
     apt=3.0.4 libapt-pkg7.0=3.0.4 zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1 \
+    libgssapi-krb5-2=1.21.3-5+deb13u2 libk5crypto3=1.21.3-5+deb13u2 \
+    libkrb5-3=1.21.3-5+deb13u2 libkrb5support0=1.21.3-5+deb13u2 \
+    libzstd1=1.5.7+dfsg-1+deb13u1 zstd=1.5.7+dfsg-1+deb13u1 \
  && rm -rf /var/lib/apt/lists/* \
  && pgbackrest version \
  && install -d -m 0755 /usr/local/share/duora \
